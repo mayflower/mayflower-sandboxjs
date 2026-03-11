@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DeepAgents Browser Demo</title>
+    <script>
+      var global = globalThis;
+      var process =
+        globalThis.process ||
+        {
+          env: {},
+          argv: [],
+          browser: true,
+          platform: "browser",
+          version: "0.0.0",
+          versions: { node: "0.0.0" },
+          cwd: function () {
+            return "/";
+          },
+        };
+      globalThis.global = globalThis;
+      globalThis.process = process;
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+        --bg: #f3efe8;
+        --panel: rgba(255, 252, 247, 0.92);
+        --ink: #1f1a14;
+        --muted: #66584b;
+        --line: rgba(73, 52, 36, 0.12);
+        --accent: #0f5b4f;
+        --accent-strong: #0a433b;
+        --code: #171311;
+        --code-ink: #f4ece0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at top right, rgba(15, 91, 79, 0.18), transparent 24%),
+          radial-gradient(circle at top left, rgba(214, 157, 72, 0.18), transparent 28%),
+          linear-gradient(180deg, #f6f2eb 0%, var(--bg) 100%);
+        color: var(--ink);
+      }
+
+      main {
+        width: min(1180px, calc(100vw - 2rem));
+        margin: 0 auto;
+        padding: 2rem 0 3rem;
+        display: grid;
+        gap: 1rem;
+      }
+
+      .hero,
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        box-shadow: 0 24px 60px rgba(54, 33, 20, 0.08);
+      }
+
+      .hero {
+        padding: 1.5rem;
+      }
+
+      .hero h1 {
+        margin: 0 0 0.75rem;
+        font-size: clamp(2rem, 4vw, 3.5rem);
+        line-height: 0.95;
+        letter-spacing: -0.06em;
+      }
+
+      .hero p {
+        max-width: 68ch;
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .layout {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+      }
+
+      .panel {
+        padding: 1.25rem;
+      }
+
+      .panel h2,
+      .panel h3 {
+        margin: 0 0 0.75rem;
+        letter-spacing: -0.03em;
+      }
+
+      .controls {
+        display: grid;
+        gap: 0.9rem;
+      }
+
+      label {
+        display: grid;
+        gap: 0.35rem;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      input,
+      select,
+      textarea,
+      button,
+      pre {
+        font: inherit;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: #fffdf9;
+        padding: 0.8rem 0.9rem;
+        color: var(--ink);
+      }
+
+      textarea {
+        min-height: 180px;
+        resize: vertical;
+      }
+
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 0.82rem 1.15rem;
+        cursor: pointer;
+        background: var(--accent);
+        color: white;
+        transition: transform 140ms ease, background 140ms ease;
+      }
+
+      button.secondary {
+        background: #ded7cd;
+        color: var(--ink);
+      }
+
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        background: var(--accent-strong);
+      }
+
+      button.secondary:hover:not(:disabled) {
+        background: #d2c8bc;
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
+      .note {
+        padding: 0.85rem 0.95rem;
+        border-radius: 16px;
+        background: rgba(15, 91, 79, 0.08);
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .results {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .status {
+        font-weight: 600;
+      }
+
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+
+      .card header {
+        padding: 0.8rem 1rem;
+        background: rgba(31, 26, 20, 0.04);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+
+      pre {
+        margin: 0;
+        padding: 1rem;
+        overflow: auto;
+        background: var(--code);
+        color: var(--code-ink);
+        min-height: 100px;
+      }
+
+      .transcript {
+        display: grid;
+        gap: 0.85rem;
+      }
+
+      .message {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #fffdfa;
+        overflow: hidden;
+      }
+
+      .message header {
+        padding: 0.8rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        background: rgba(31, 26, 20, 0.04);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .message pre {
+        min-height: auto;
+        background: transparent;
+        color: var(--ink);
+        white-space: pre-wrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.78rem;
+        background: rgba(15, 91, 79, 0.12);
+        color: var(--accent-strong);
+      }
+
+      @media (max-width: 920px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <h1>DeepAgents in the Browser</h1>
+        <p>
+          This demo runs a LangChain DeepAgent directly in the browser, backed by
+          <code>@mayflower/mayflower-sandboxjs</code>. The agent can inspect files,
+          run BusyBox shell commands, execute Pyodide-backed Python, and write a
+          report inside the sandbox workspace.
+        </p>
+      </section>
+
+      <section class="layout">
+        <aside class="panel controls">
+          <h2>Run Settings</h2>
+
+          <label>
+            OpenAI API Key
+            <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" />
+          </label>
+
+          <label>
+            Model
+            <input id="model" type="text" value="gpt-4.1-mini" autocomplete="off" />
+          </label>
+
+          <label>
+            Sandbox Persistence
+            <select id="persistence">
+              <option value="memory">memory</option>
+              <option value="auto">auto</option>
+              <option value="persistent">persistent</option>
+            </select>
+          </label>
+
+          <label>
+            Agent Task
+            <textarea id="task"></textarea>
+          </label>
+
+          <div class="button-row">
+            <button id="sampleTask" class="secondary" type="button">Load Sample Task</button>
+            <button id="run" type="button">Run DeepAgent</button>
+          </div>
+
+          <div class="note">
+            The OpenAI key is only kept in this browser session for local testing.
+            Running a model directly in the browser exposes the key to the page, so
+            this demo is for local evaluation only.
+          </div>
+        </aside>
+
+        <section class="results">
+          <section class="panel">
+            <h2>Run Status</h2>
+            <div id="status" class="status">Idle.</div>
+          </section>
+
+          <section class="panel">
+            <h2>Sandbox Output</h2>
+            <div class="card">
+              <header>
+                <strong>/tmp/report.md</strong>
+                <span id="reportMeta" class="pill">not generated</span>
+              </header>
+              <pre id="report">Run the agent to generate a report.</pre>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Workspace Snapshot</h2>
+            <div class="card">
+              <header>
+                <strong>Files in /tmp</strong>
+                <span id="workspaceMeta" class="pill">0 files</span>
+              </header>
+              <pre id="workspace"></pre>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2>Transcript</h2>
+            <div id="transcript" class="transcript"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+  </html>

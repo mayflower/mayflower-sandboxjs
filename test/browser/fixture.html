@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sandbox Smoke Test</title>
+  </head>
+  <body>
+    <script type="module">
+      import { BrowserWasmSandbox } from "/dist/index.js";
+
+      window.runSandboxSmoke = async () => {
+        const sandbox = await BrowserWasmSandbox.create({
+          persistence: "memory",
+          allowNetwork: false,
+          statefulPython: true,
+          assetBaseUrl: "/dist/assets/",
+        });
+
+        await sandbox.uploadFiles([
+          [
+            "/tmp/demo.py",
+            new TextEncoder().encode(
+              [
+                "from pathlib import Path",
+                "Path('/tmp/output.txt').write_text('hello from browser smoke\\n')",
+                "print('hello from pyodide smoke')",
+              ].join("\n"),
+            ),
+          ],
+        ]);
+
+        const result = await sandbox.execute("python /tmp/demo.py && grep hello /tmp/output.txt");
+        const listing = await sandbox.lsInfo("/tmp");
+        const readback = await sandbox.read("/tmp/output.txt");
+        const [downloaded] = await sandbox.downloadFiles(["/tmp/output.txt"]);
+        await sandbox.close();
+
+        return {
+          execute: result,
+          listing,
+          readback,
+          outputText: downloaded.content ? new TextDecoder().decode(downloaded.content) : null,
+          downloadError: downloaded.error,
+        };
+      };
+
+      window.runStatefulProbe = async (statefulPython) => {
+        const sandbox = await BrowserWasmSandbox.create({
+          persistence: "memory",
+          allowNetwork: false,
+          statefulPython,
+          assetBaseUrl: "/dist/assets/",
+        });
+        const first = await sandbox.execute(`python -c "counter = 41"`);
+        const second = await sandbox.execute(`python -c "print(counter + 1)"`);
+        await sandbox.close();
+        return { first, second };
+      };
+    </script>
+  </body>
+  </html>

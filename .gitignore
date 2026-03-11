@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+examples/vite-demo/dist
+examples/deepagents-browser-demo/dist
+.playwright-cli
+output
+.DS_Store
+deepagents-*.tgz
